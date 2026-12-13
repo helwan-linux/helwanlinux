@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Helwan MyCar</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <main class="container">
+        <h1>Helwan MyCar – High-Speed Pursuit</h1>
+
+        <p>A 2D arcade racer built with pygame. Dodge traffic, burn nitro, grab fuel and coins, and stay ahead of the police.</p>
+
+        <h2>Installation and Launch</h2>
+        <pre><code>pip install pygame
+python car/main.py          # works from any folder</code></pre>
+
+        <h2>How to Play</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Action</th>
+                    <th>Touch</th>
+                    <th>Keyboard</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr><td>Steer</td><td>Hold the left or right half of the screen</td><td>← → or A / D</td></tr>
+                <tr><td>Nitro</td><td>Hold the round button (bottom right)</td><td>Space / ↑ / Shift</td></tr>
+                <tr><td>Pause</td><td>Pause icon (top right)</td><td>Esc or P</td></tr>
+                <tr><td>Sound</td><td>Speaker icon</td><td>M</td></tr>
+            </tbody>
+        </table>
+
+        <h2>Game Features</h2>
+        <ul>
+            <li><strong>Hearts:</strong> Each crash costs one heart. 0 hearts means the car is wrecked.</li>
+            <li><strong>Heat:</strong> The police close in over time. At 100%, you are busted. Nitro, coins, and near misses cool it down; crashes heat it up.</li>
+            <li><strong>Near miss:</strong> Squeeze past traffic (less than 10 px) to chain combos, earn bonus points, and refill nitro.</li>
+            <li><strong>Fuel:</strong> Fuel constantly drains. Collect fuel cans, which appear more often when fuel is low.</li>
+            <li><strong>Garage:</strong> Spend coins on 4 upgrades with 5 levels each: fuel tank, nitro tank, efficiency, and armor (extra hearts).</li>
+            <li><strong>Progressive difficulty:</strong> The world gets faster and denser with each level and changes from day to sunset to night.</li>
+        </ul>
+
+        <h2>What Changed vs. the Original (Stability)</h2>
+        <ul>
+            <li>The police car now actively chases the player; it was not appearing on screen in the previous version.</li>
+            <li>Touch controls are complete. The old version required keyboard gears (A/S/D/B), which were unsuitable for phones.</li>
+            <li>Nitro is now a real, upgradeable resource; the old nitro upgrade had no effect.</li>
+            <li>Obstacles spawn by timer and always leave a free lane; the old <code>counter % N</code> logic skipped spawns.</li>
+            <li>Frame-rate independent timing (delta-time): the game runs consistently at 30, 60, or 144 FPS.</li>
+            <li>Images, fonts, and sounds are cached, with no disk loading while playing and no <code>SysFont</code> scan.</li>
+            <li>Save files use atomic writes, backup, validation, and migration. Data is stored per user (<code>~/.local/share/hel-mycar</code>, <code>%APPDATA%</code>, etc.), so the game works when installed in <code>/usr/share</code>. Progress is saved once per run instead of 30 times per second.</li>
+            <li>Missing images, sounds, or audio devices do not crash the game. Unexpected errors are logged to <code>crash.log</code>, and the game returns to the menu with progress saved.</li>
+            <li>The game automatically pauses when its window loses focus or the app goes to the background.</li>
+        </ul>
+
+        <h2>Tests</h2>
+        <pre><code>python tests/test_all.py        # uses real pygame if installed, otherwise a built-in stub
+python tests/tune.py            # difficulty simulation with bot players</code></pre>
+
+        <h2>بالعربي</h2>
+        <p>لعبة سباق ومطاردة. تفادَ السيارات، واستخدم النيترو، واجمع الوقود والعملات واهرب من الشرطة.</p>
+        <p>التحكم باللمس: اضغط على النصف الأيمن أو الأيسر من الشاشة للتوجيه، واستخدم زر النيترو الدائري أسفل يمين الشاشة.</p>
+        <p>يتم حفظ التقدم تلقائياً في مجلد المستخدم.</p>
+
+        <p><a href="../helwan-tools.html">← Back to Helwan Tools</a></p>
+    </main>
+</body>
+</html>
