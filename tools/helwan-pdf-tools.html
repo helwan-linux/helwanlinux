@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Helwan PDF Tools</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <main class="container">
+        <h1>Helwan PDF Tools</h1>
+
+        <h4>Four tabs</h4>
+        <table><thead><tr><th>Tab</th><th>What is in it</th></tr></thead><tbody>
+        <tr><td><strong>Tools</strong></td><td>Merge (+ ordered merge queue), split, extract / remove pages, rotate, reverse, reorder, N-Up, <strong>crop margins</strong>, optimize, batch optimize, validate, info, encrypt / decrypt</td></tr>
+        <tr><td><strong>Preview &amp; Arrange</strong></td><td>Opens a PDF as <strong>page thumbnails</strong>. Click to select, then rotate, move left/right, remove, reverse, and save all pages (new order) or only the selected ones</td></tr>
+        <tr><td><strong>Convert &amp; OCR</strong></td><td>DOCX / DOC / ODT / RTF / XLSX / PPTX / TXT / HTML → PDF · images → PDF · PDF → DOCX / text / images / HTML · extract images · <strong>OCR</strong> (scanned PDF or images → searchable PDF or text)</td></tr>
+        <tr><td><strong>Edit &amp; Stamp</strong></td><td>Text watermark, page numbers, <strong>add text</strong>, <strong>notes</strong>, <strong>cover &amp; retype</strong>, add image / logo, <strong>sign with image</strong>, <strong>form export / fill (JSON)</strong></td></tr>
+        </tbody></table>
+        <h4>Arabic support</h4>
+        <p>Text watermarks, page numbers, added text and notes are drawn by <strong>LibreOffice</strong>, so Arabic is <strong>shaped (letters connect), right-to-left, mixes correctly with Latin text and numbers</strong>, and uses <strong>any installed font</strong> (Font field; fonts are embedded in the result). Numbers can be shown as Arabic-Indic digits (٠١٢٣). DOCX / TXT / HTML → PDF keeps Arabic text, tables and fonts embedded. Plain Latin watermarks / numbers stay real vector text.</p>
+        <h4>What each feature really does (honest limits)</h4>
+        <ul><li><strong>Editing existing text:</strong> a PDF cannot be edited in place with these tools. <em>Add Text</em>, <em>Add Note</em> and <em>Cover &amp; Retype</em> draw <strong>on top</strong> of the page;</li></ul>
+        <p>to replace text, cover it with a box (give X/Y, width, height in points) and type the new text. Notes are visible boxes, not PDF annotation objects.</p>
+        <ul><li><strong>Signatures:</strong> image signatures (visual). Certificate / cryptographic signing is <strong>not</strong> included.</li><li><strong>Forms:</strong> export the fields as JSON, edit the values, fill. Arabic values depend on the font stored inside the form.</li><li><strong>OCR:</strong> Tesseract. Clean Arabic text is read well; lines that mix Arabic with numbers/Latin, handwriting and poor scans give more mistakes. Always proofread.</li><li><strong>DOCX → PDF:</strong> LibreOffice rendering with embedded fonts. Layout equals Word only when the same fonts are installed (missing fonts are the usual cause of differences).</li><li><strong>PDF → DOCX:</strong> approximate (no free tool rebuilds Word layout exactly).</li><li><strong>HTML → PDF:</strong> LibreOffice may left-align right-to-left pages; add <code>style="text-align:right"</code> or use DOCX.</li><li><strong>Preview:</strong> up to 400 pages per file. No drag &amp; drop from the file manager (Gio has no desktop file-drop support).</li></ul>
+        <h4>Helper programs (free, optional but recommended)</h4>
+        <table><thead><tr><th>Needed for</th><th>Program</th></tr></thead><tbody>
+        <tr><td>Convert to PDF, Arabic stamps / text / numbering</td><td><strong>LibreOffice</strong></td></tr>
+        <tr><td>Preview, PDF → images / text / HTML, OCR</td><td><strong>poppler</strong> (pdftoppm, pdftocairo, pdftotext, pdftohtml)</td></tr>
+        <tr><td>OCR</td><td><strong>Tesseract</strong> + language data (<code>ara</code>, <code>eng</code> …)</td></tr>
+        </tbody></table>
+        <p>A missing program is reported with install instructions. On Windows you can also copy them into a <code>tools</code> folder next to the program (see <code>tools/README.txt</code>). Arch / Helwan: <code>sudo pacman -S --needed libreoffice-fresh poppler tesseract tesseract-data-ara tesseract-data-eng noto-fonts-arabic</code></p>
+        <h4>Install &amp; build</h4>
+        <p><strong>Linux</strong></p>
+        <pre><code>./build-linux.sh        # needs Go, gcc and X11/Wayland dev packages (listed in the script)
+./install-linux.sh      # binary + menu entry + icons into ~/.local (sudo ... --system for /usr); also checks the helper programs
+./uninstall-linux.sh</code></pre>
+        <p>Gio needs cgo on Linux. If Vulkan headers are missing: <code>GIO_TAGS=novulkan ./build-linux.sh</code>. File dialogs need <code>xdg-desktop-portal</code> + a backend.</p>
+        <p><strong>Windows</strong></p>
+        <pre><code>build-windows.bat               :: on Windows with Go installed
+./build-windows-from-linux.sh   # or cross-compile from Linux</code></pre>
+        <h4>Safety</h4>
+        <p>Originals are never modified: results are written to a temporary file first, then you choose where to save. Everything runs locally.</p>
+        <h4>Project layout</h4>
+        <table><thead><tr><th>File</th><th>Purpose</th></tr></thead><tbody>
+        <tr><td><code>main.go</code></td><td>Window, tabs, layout, Help / About, merge queue</td></tr>
+        <tr><td><code>arranger.go</code></td><td>Thumbnail page arranger</td></tr>
+        <tr><td><code>ops.go</code>, <code>ops_edit.go</code>, <code>ops_convert.go</code></td><td>Operations (dialogs, validation, messages)</td></tr>
+        <tr><td><code>pdf.go</code></td><td><strong>All pdfcpu calls</strong> (the only file to touch if pdfcpu changes)</td></tr>
+        <tr><td><code>tools.go</code>, <code>convert.go</code>, <code>ocr.go</code>, <code>overlay.go</code>, <code>fodt.go</code>, <code>thumbs.go</code>, <code>pagesel.go</code></td><td>Engine for LibreOffice / poppler / Tesseract (standard library only, unit-tested pieces)</td></tr>
+        <tr><td><code>i18n.go</code>, <code>fonts.go</code>, <code>config.go</code></td><td>Translations, Arabic UI font, saved settings</td></tr>
+        <tr><td><code>assets/</code>, <code>tools/</code>, <code>helwan-pdf-tools.desktop</code>, <code><em>.sh</code>, <code></em>.bat</code></td><td>Icons, helper-program notes, menu entry, build / install scripts</td></tr>
+        </tbody></table>
+        <h4>Troubleshooting</h4>
+        <ul><li><strong>Build error about a pdfcpu function:</strong> <code>go doc github.com/pdfcpu/pdfcpu/pkg/api.&lt;Func&gt;</code> and adjust that single wrapper in <code>pdf.go</code>.</li><li><strong>"… was not found":</strong> install the named helper program (see above).</li><li><strong>Arabic shows as boxes / wrong glyphs:</strong> install an Arabic font (Noto Naskh Arabic, Amiri, DejaVu Sans).</li><li><strong>Nothing happens when choosing a file (Linux):</strong> start <code>xdg-desktop-portal</code> and a portal backend.</li></ul>
+
+        <a href="../helwan-tools.html">Back</a>
+    </main>
+</body>
+</html>

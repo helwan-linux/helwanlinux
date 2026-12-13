@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Helwan Compress - 2.1</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <main class="container">
+        <h1>Helwan Compress - 2.1</h1>
+
+        <h2>Helwan Compress (<code>hel-compress</code>) 2.1</h2>
+        <p>A fast, safe archiver for Linux: parallel compression, real authenticated encryption, a bilingual (Arabic/English) command line and GTK3 GUI, and it opens the formats you already have (zip, tar.\*, 7z, rar, iso…).</p>
+        <p><a href="#العربية">العربية ↓</a></p>
+        <h3>Why 2.0</h3>
+        <p>Version 1 was a prototype. Version 2 is a rewrite of the core around a proper, documented file format (<a href="hel-compress/docs/FORMAT.md">docs/FORMAT.md</a>):</p>
+        <table><thead><tr><th></th><th>v1</th><th>v2</th></tr></thead><tbody>
+        <tr><td>Encryption</td><td>AES-CBC with a <strong>hard-coded key</strong> (<code>'A'</code> × 32), no authentication</td><td>Argon2id → XChaCha20-Poly1305 (libsodium); authenticated; file names hidden</td></tr>
+        <tr><td>Integrity</td><td>none</td><td>CRC-32 on every frame + AEAD tags; truncation and tampering are detected</td></tr>
+        <tr><td>Large files</td><td>whole file in RAM, 50 MB decompress cap</td><td>streaming in blocks (4 MiB default), bounded memory</td></tr>
+        <tr><td>Speed</td><td>single-threaded</td><td>parallel ordered pipeline, scales with CPU cores</td></tr>
+        <tr><td>Many small files</td><td>n/a</td><td>solid blocks: metadata is compressed with the data (like <code>tar</code>+compressor)</td></tr>
+        <tr><td>Directories</td><td>partial, <code>--encrypt</code> silently ignored</td><td>full trees, symlinks, permissions, mtimes (ns)</td></tr>
+        <tr><td>Extraction safety</td><td>path traversal possible</td><td><code>openat</code>/<code>O_NOFOLLOW</code> writer; <code>..</code>, absolute paths and symlink tricks refused</td></tr>
+        <tr><td>Algorithms</td><td>"gzip" was really zlib</td><td>zstd, xz, deflate, bzip2, store (honestly named)</td></tr>
+        <tr><td>Format</td><td>no header; you had to remember the algorithm</td><td>self-describing <code>.hc</code></td></tr>
+        <tr><td>Other formats</td><td>–</td><td>reads and (2.1) creates zip, tar.\*, 7z, rar, iso, cpio...</td></tr>
+        <tr><td>Tests</td><td>none</td><td>278 library checks + 54 CLI checks; clean under ASan, UBSan and TSan</td></tr>
+        </tbody></table>
+        <p><strong>v2 archives are not compatible with v1</strong> (v1 files had no header, so they cannot be identified reliably). v1 encryption was not secure; re-encrypt anything important.</p>
+        <h3>New in 2.2: modify, volumes, recovery / الجديد في 2.2</h3>
+        <table><thead><tr><th>Feature</th><th>Command</th></tr></thead><tbody>
+        <tr><td>Add / replace files in an existing archive (any creatable format, encrypted too)</td><td><code>hel-compress add a.zip file dir/</code></td></tr>
+        <tr><td>Remove entries (path, folder or glob)</td><td><code>hel-compress rm a.tar.zst 'src/old' '*.tmp'</code></td></tr>
+        <tr><td>Multi-volume (<code>name.001</code>, <code>.002</code> ..., compatible with 7-Zip / <code>cat</code>)</td><td><code>compress --split 100M</code>, <code>split f 100M</code>, <code>join f.001</code></td></tr>
+        <tr><td>Recovery record <code>name.hcr</code> (Reed-Solomon over GF(256): repairs damaged or missing blocks)</td><td><code>compress --recovery 10</code>, <code>protect a.hc --recovery 15</code>, <code>repair a.hc</code></td></tr>
+        <tr><td>Selective extraction / listing</td><td><code>extract a.zip -i 'src/sub' -i '*.md'</code></td></tr>
+        <tr><td>Per-file progress for 7z / rar / squashfs</td><td>automatic</td></tr>
+        <tr><td>GUI: search inside the archive, extract selected, double-click to open a file, Modify menu (add, delete, recovery)</td><td><code>hel-gui archive</code></td></tr>
+        </tbody></table>
+        <p>Notes / ملاحظات:</p>
+        <ul><li><code>add</code>/<code>rm</code> rebuild the archive next to the original and replace it only after the new one is complete. Ownership, hard links and xattrs are not preserved; single-stream formats (gz, xz, ...) cannot be modified; volume sets must be joined first.</li><li>A recovery record repairs up to <code>parity</code> damaged blocks (the archive is cut into up to 128 blocks; <code>--recovery 10</code> is about 10% of them). It is refreshed automatically after <code>add</code>/<code>rm</code>. For a split set, run <code>join</code> first, then <code>repair</code> the joined file.</li><li>Solid archives (hc, tar.*, 7z) still decompress sequentially: <code>-i</code> avoids writing the other files but must read through the data. Use <code>--no-solid</code> for faster single-file access.</li><li>7z archives are built with the 7z program (multi-threaded) when it is installed; the xz block size defaults to 16 MiB.</li></ul>
+        <h3>New in 2.1: every format, every encryption method, one icon</h3>
+        <p><strong>Create</strong> (not just read) all of these - <code>hel-compress formats</code> lists them with what is available on your machine:</p>
+        <table><thead><tr><th>Kind</th><th>Formats</th></tr></thead><tbody>
+        <tr><td>Archives</td><td><code>hc</code> (native), <code>zip</code>, <code>7z</code>, <code>rar</code><em>, <code>squashfs</code></em>, <code>iso</code>, <code>xar</code>, <code>shar</code>, <code>ar</code></td></tr>
+        <tr><td>tar + compressor</td><td><code>tar</code>, <code>tar.gz</code> <code>tar.bz2</code> <code>tar.xz</code> <code>tar.lzma</code> <code>tar.zst</code> <code>tar.lz4</code> <code>tar.lz</code> <code>tar.lzo</code><em> <code>tar.Z</code> <code>tar.lrz</code></em> <code>tar.br</code>*</td></tr>
+        <tr><td>cpio (initramfs)</td><td><code>cpio</code>, <code>cpio.gz</code> <code>cpio.bz2</code> <code>cpio.xz</code> <code>cpio.zst</code> <code>cpio.lz4</code></td></tr>
+        <tr><td>One file</td><td><code>gz</code> <code>bz2</code> <code>xz</code> <code>lzma</code> <code>zst</code> <code>lz4</code> <code>lz</code> <code>lzo</code><em> <code>Z</code> <code>lrz</code></em> <code>br</code>*</td></tr>
+        </tbody></table>
+        <p>\* needs the matching program (<code>rar</code>, <code>mksquashfs</code>, <code>lzop</code>, <code>lrzip</code>, <code>brotli</code>). Everything else is built in.</p>
+        <pre><code>hel-compress compress photos/ -o photos.tar.zst          # format taken from the extension
+hel-compress compress -F 7z -a lzma -l 9 docs/ -o d.7z    # -F picks the format; -a/-l tune it
+hel-compress compress -e photos/ -o p.zip                 # zip AES-256 (opens in 7-Zip / WinZip)
+hel-compress compress -e data/ -o d.tar.xz                # any other format -&gt; d.tar.xz.hce
+hel-compress compress -e --encryption gpg data/ -o d.tar.xz   # OpenPGP symmetric -&gt; d.tar.xz.gpg
+hel-compress extract d.tar.xz.hce                         # all of them extract with one command</code></pre>
+        <p><strong>Encryption methods</strong> (<code>-e</code>, <code>--encryption NAME</code>):</p>
+        <table><thead><tr><th>Name</th><th>Works with</th><th>Notes</th></tr></thead><tbody>
+        <tr><td>native</td><td>hc</td><td>Argon2id + XChaCha20-Poly1305, names hidden (default for hc)</td></tr>
+        <tr><td>aes256</td><td>zip, 7z<em>, rar</em></td><td>zip: WinZip AES-256 built in; 7z/rar: AES-256 with encrypted file names via the <code>7z</code> / <code>rar</code> program (default for these)</td></tr>
+        <tr><td>aes128, zipcrypt</td><td>zip</td><td>AES-128 / legacy ZipCrypt (weak, only for old tools)</td></tr>
+        <tr><td>seal</td><td>every format</td><td>wraps the finished archive in a <code>.hce</code> file (same crypto as <code>.hc</code>); default for tar.<em>, cpio.</em>, iso, single files...</td></tr>
+        <tr><td>gpg</td><td>every format</td><td>OpenPGP symmetric AES-256 via <code>gpg</code> (<code>.gpg</code>)</td></tr>
+        </tbody></table>
+        <p>Passwords still never go through the command line; external programs get them on stdin. <code>.hce</code>, <code>.gpg</code>, encrypted <code>7z</code>/<code>rar</code>, <code>squashfs</code> and <code>.br</code> are also opened by <code>extract</code>, <code>list</code> and <code>test</code>. The GUI has a Format and an Encryption picker.</p>
+        <p><strong>One icon for every compressed file.</strong> <code>make install</code> installs <code>hel-compress.xml</code>, a shared-mime-info override that gives <em>every</em> archive/compression type (zip, 7z, rar, tar.\*, gz, xz, zst, bz2, lz4, cpio, cab, squashfs, .hc, .hce ...) the Helwan Compress icon in Nemo / Nautilus / Thunar / any GIO file manager, in 10 sizes. Restart the file manager (<code>nemo -q</code>). Per user without root: <code>make install PREFIX=$HOME/.local</code>.</p>
+        <h3>Install</h3>
+        <p>Dependencies: <code>zstd xz bzip2 zlib libsodium libarchive</code> (+ <code>gtk3</code> for the GUI).</p>
+        <pre><code>cd hel-compress
+make            # builds build/hel-compress and, if GTK3 is present, build/hel-gui
+make test       # library tests + CLI tests
+sudo make install            # PREFIX=/usr/local by default
+make sanitize SAN=address,undefined    # or SAN=thread</code></pre>
+        <p>Arch Linux: use the <code>PKGBUILD</code> in this repository (<code>makepkg -si</code>).</p>
+        <h3>Command line</h3>
+        <pre><code>hel-compress compress  photos/ docs/report.pdf -o backup.hc      # zstd by default
+hel-compress compress  -a xz -l 9 --chunk-size 32M project/ -o project.hc   # smallest
+hel-compress compress  -e secrets/ -o secrets.hc                  # asks for a password
+hel-compress extract   backup.hc -C /tmp/restore
+hel-compress list      backup.hc
+hel-compress test      backup.hc                                  # verify every checksum
+hel-compress extract   archive.zip                                # also zip/tar/7z/rar...</code></pre>
+        <p>The command word works in several languages: <code>ضغط / فك / عرض / اختبار</code>, <code>comprimir / descomprimir</code>, <code>压缩 / 解压 / 列表 / 测试</code>, <code>compresser / extraire</code>, <code>komprimieren / entpacken</code>. Use <code>--lang ar</code> for Arabic messages (automatic when your locale is Arabic).</p>
+        <p>Options: <code>-F FORMAT</code>, <code>--encryption NAME</code>, <code>-a zstd|xz|deflate|bzip2|store</code> (7z also <code>lzma|ppmd</code>), <code>-l LEVEL</code>, <code>-j THREADS</code>, <code>--chunk-size 1M..256M</code>, <code>-e</code> (encrypt), <code>--kdf interactive|moderate|sensitive</code>, <code>-f</code> (overwrite), <code>--no-solid</code>, <code>--no-smart</code>, <code>-q</code>, <code>-v</code>. Exit codes: 0 ok, 1 error, 2 usage, 3 password, 4 damaged archive, 130 cancelled.</p>
+        <p>Passwords are never accepted as a command-line argument (they show up in <code>ps</code>). Use the prompt, <code>--password-file FILE</code>, <code>--password-stdin</code>, or <code>$HELC_PASSWORD</code>.</p>
+        <p>Already-compressed files (jpg, mp4, zip, …) are stored instead of wasting CPU on them (<code>--no-smart</code> to disable). Creation is atomic: the archive appears only when complete. File names are escaped when printed, so a hostile name cannot drive your terminal.</p>
+        <h3>GUI</h3>
+        <p><code>hel-gui</code> – drag files in, pick a method, optionally set a password, press Start. Open an archive to browse it, test it or extract it. Work runs in a background thread with a progress bar and a Cancel button. <code>hel-gui backup.hc</code> opens an archive directly; the desktop entry registers <code>.hc</code> and the common archive types. Right-to-left layout is automatic for Arabic.</p>
+        <h3>File manager integration (Cinnamon / Nemo)</h3>
+        <p><code>make install</code> adds four right-click entries to Nemo (restart it with <code>nemo -q</code>):</p>
+        <ul><li><strong>Extract Here</strong> and <strong>Extract to Folder</strong> on archives (<code>.hc</code>, zip, 7z, rar, tar.\*, iso, …). The folder variant</li></ul>
+        <p>never merges into an existing folder. Encrypted archives open in the GUI so it can ask for the password.</p>
+        <ul><li><strong>Compress to .hc</strong> on any selection (one item → <code>&lt;name&gt;.hc</code>, several → <code>archive.hc</code>, never overwrites).</li><li><strong>Compress with Options…</strong> opens the GUI with the selection loaded.</li></ul>
+        <p>Results appear as desktop notifications (needs <code>notify-send</code>). Double-clicking an archive and "Open With → Helwan Compress" work through the desktop entry and MIME type. The actions are plain <code>.nemo_action</code> files in <code>integration/nemo/</code> and call <code>hel-fm-action</code>, so adapting them to other file managers is easy.</p>
+        <h3>Security model</h3>
+        <ul><li><strong>Confidentiality &amp; integrity:</strong> Argon2id (256 MiB, 3 passes by default) derives the key;</li></ul>
+        <p>libsodium <code>secretstream</code> (XChaCha20-Poly1305) encrypts and authenticates every frame, including all file names and metadata. Wrong passwords, flipped bits, reordered or removed frames and truncated files are all detected.</p>
+        <ul><li><strong>Hostile archives:</strong> extraction cannot write outside the destination, will not follow</li></ul>
+        <p>symlinks, drops set-uid bits, never trusts declared sizes, and bounds memory by the block size.</p>
+        <ul><li><strong>Not protected:</strong> the archive's total size and block size are visible; a password is only as</li></ul>
+        <p>strong as you make it; <code>--password-file</code>/<code>$HELC_PASSWORD</code> are only as safe as the file or environment they live in.</p>
+        <h3>Performance</h3>
+        <p>Measured on <strong>one CPU core</strong> in a sandbox, 373 MB mixed set (binaries, headers, docs; 10,673 files), warm cache, no other load. The pipeline is parallel, so more cores help; these numbers do not show that.</p>
+        <table><thead><tr><th>Tool</th><th>Time</th><th>Speed</th><th>Size</th><th>Ratio</th></tr></thead><tbody>
+        <tr><td><strong>hel zstd -3 (default)</strong></td><td>1.4 s</td><td>262 MB/s</td><td>105.0 MB</td><td>3.55×</td></tr>
+        <tr><td>hel zstd -3 <code>--no-solid</code></td><td>1.5 s</td><td>243 MB/s</td><td>121.6 MB</td><td>3.07×</td></tr>
+        <tr><td>hel zstd -9</td><td>4.5 s</td><td>83 MB/s</td><td>96.3 MB</td><td>3.87×</td></tr>
+        <tr><td>hel zstd -9 <code>--chunk-size 32M</code></td><td>5.0 s</td><td>74 MB/s</td><td>93.1 MB</td><td>4.01×</td></tr>
+        <tr><td>hel xz -6</td><td>108.6 s</td><td>3.4 MB/s</td><td>80.7 MB</td><td>4.63×</td></tr>
+        <tr><td>hel xz -6 <code>--chunk-size 32M</code></td><td>129.0 s</td><td>2.9 MB/s</td><td>77.3 MB</td><td>4.83×</td></tr>
+        <tr><td>`tar \</td><td>xz -6`</td><td>130.7 s</td><td>2.9 MB/s</td><td>75.4 MB</td></tr>
+        <tr><td>`tar \</td><td>gzip -6`</td><td>12.0 s</td><td>31 MB/s</td><td>115.8 MB</td></tr>
+        </tbody></table>
+        <p>Extraction (zstd -3): 293 MB/s including writing 10k files; <code>test</code> (decompress + verify, no writes): 834 MB/s. 7-Zip was not benchmarked. On 2,000 tiny similar files, a v2 solid archive is 3.8 KB (zstd) / 2.4 KB (xz) versus 9.8 KB for <code>tar | xz</code>.</p>
+        <h3>Known limitations (honest list)</h3>
+        <ul><li>Compression context is limited to one block (4 MiB default). For the best <code>xz</code>/<code>zstd</code> ratio on big trees</li></ul>
+        <p>pass <code>--chunk-size 32M</code> (costs RAM: roughly <code>(2 × threads + 2) × 2 × block size</code>). <code>tar | xz</code> and 7-Zip solid archives with large dictionaries can still be a few percent smaller.</p>
+        <ul><li>No random access: listing or extracting one file means decompressing the stream up to it</li></ul>
+        <p>(<code>list</code> of a big archive costs about as much as <code>test</code>). Encrypted archives always need the full stream.</p>
+        <ul><li>No archive update/append, no recovery records, no multi-volume archives.</li><li>Hard links are stored as separate files; owners, ACLs and xattrs are not stored.</li><li>Foreign formats get the same path-safety checks but no decompression-bomb limit unless you set</li></ul>
+        <p><code>max_bytes</code> through the library API.</p>
+        <ul><li><em> Formats made by the libarchive writer (tar.\</em>, zip, 7z, cpio, iso...) are written sequentially and do not get <code>.hc</code>'s</li></ul>
+        <p>parallel pipeline or "smart store"; hard links are stored as files. <code>shar</code> can be created but is a shell script, so it is not opened by <code>extract</code>. libarchive's zip writer only offers deflate/store, and its 7z writer cannot encrypt (hence the <code>7z</code> program).</p>
+        <ul><li>The GUI creates/extracts/tests/lists; it does not yet edit archives or show per-file progress for foreign formats.</li></ul>
+        <h3>Library</h3>
+        <p><code>libhelc</code> (<a href="hel-compress/include/helc.h">include/helc.h</a>) is a small C API (<code>helc_create</code>, <code>helc_extract</code>, <code>helc_list</code>, <code>helc_test</code>, <code>helc_probe</code>) with progress and cancellation callbacks. The CLI and GUI are thin wrappers.</p>
+        <h3>License</h3>
+        <p>MIT.</p>
+        <a id="arabic"></a>
+        <div dir="rtl">
+        <h2>هيل كومبرس 2.0</h2>
+        <p>أداة أرشفة سريعة وآمنة للينكس: ضغط متوازي، تشفير حقيقي موثّق، واجهة سطر أوامر وواجهة رسومية (GTK3) بالعربي والإنجليزي، وتفتح الصيغ المعروفة (zip وtar.\* و7z وrar وiso).</p>
+        <h3>إيه اللي اتغيّر في 2.0</h3>
+        <ul><li><strong>التشفير:</strong> النسخة 1 كانت بتستخدم مفتاح ثابت داخل الكود (<code>'A'</code> × 32) يعني أي حد يفك الملف. النسخة 2 بتستخدم</li></ul>
+        <p>Argon2id مع XChaCha20-Poly1305 (مكتبة libsodium)، وأسماء الملفات نفسها مخفية.</p>
+        <ul><li><strong>سلامة البيانات:</strong> كل كتلة ليها checksum، والتشفير بيكشف أي تعديل أو قص في الملف.</li><li><strong>الملفات الكبيرة:</strong> معالجة متدفقة (streaming) بذاكرة محدودة بدل تحميل الملف كله في الرام.</li><li><strong>السرعة:</strong> معالجة متوازية على كل أنوية المعالج. الإعداد الافتراضي (zstd) حوالي 260 ميجا/ث على نواة واحدة.</li><li><strong>آلاف الملفات الصغيرة:</strong> وضع solid بيضغط بيانات الملفات مع بياناتها الوصفية، فالأرشيف بيطلع صغير جدًا.</li><li><strong>الكليك يمين (Cinnamon/Nemo):</strong> استخراج هنا، استخراج إلى مجلد، ضغط إلى .hc، وضغط بخيارات (بعد <code>make install</code> ثم <code>nemo -q</code>).</li><li><strong>الأمان وقت الفك:</strong> مستحيل الكتابة خارج مجلد الاستخراج (حماية من <code>../</code> والروابط الرمزية).</li><li><strong>صيغة موثّقة:</strong> <a href="hel-compress/docs/FORMAT.md">docs/FORMAT.md</a> وكل أرشيف بيعرّف نفسه، فمش لازم تفتكر الخوارزمية.</li><li><strong>اختبارات:</strong> 278 اختبار للمكتبة و54 للـ CLI، ونضيفة تحت ASan وUBSan وTSan.</li></ul>
+        <blockquote><p>أرشيفات النسخة 1 مش متوافقة مع النسخة 2 (ملفاتها ماكانش ليها header)، ولازم إعادة تشفير أي حاجة مهمة كانت مشفّرة بالنسخة القديمة.</p></blockquote>
+        <h3>الجديد في 2.1: كل الصيغ وكل أنواع التشفير وأيقونة واحدة</h3>
+        <ul><li><strong>إنشاء</strong> (مش بس فتح) كل الصيغ دي: <code>hc</code> و<code>zip</code> و<code>7z</code> و<code>rar</code> و<code>squashfs</code> و<code>iso</code> و<code>xar</code> و<code>tar</code> مع <code>gz/bz2/xz/lzma/zst/lz4/lz/lzo/Z/lrz/br</code>،</li></ul>
+        <p>و<code>cpio</code> مع الضاغطات، وضغط ملف واحد (<code>gz xz zst bz2 ...</code>). الأمر <code>hel-compress formats</code> بيعرض المتاح على جهازك. (الصيغ اللي علامتها * محتاجة برنامجها: <code>rar</code> و<code>mksquashfs</code> و<code>lzop</code> و<code>lrzip</code> و<code>brotli</code>.)</p>
+        <ul><li><strong>التشفير لأي صيغة:</strong> zip بـ AES-256/AES-128/ZipCrypt، و7z وrar بـ AES-256 مع إخفاء الأسماء (عن طريق برنامج <code>7z</code> / <code>rar</code>)،</li></ul>
+        <p>وأي صيغة تانية بتتغلّف في ملف <code>.hce</code> (نفس تشفير <code>.hc</code>)، أو <code>gpg</code> للتوافق الكامل. مثال: <code>hel-compress compress -e بيانات/ -o ب.tar.xz</code>.</p>
+        <ul><li><strong>أيقونة واحدة لكل الملفات المضغوطة:</strong> <code>make install</code> بيركّب ملف MIME بيخلّي كل أنواع الأرشيف والضغط (zip و7z وrar وtar.* وgz وxz وzst</li></ul>
+        <p>وbz2 وlz4 وcpio وcab وsquashfs و.hc و.hce ...) تظهر بأيقونة هيل كومبرس في Nemo وأي مدير ملفات. أعد تشغيل مدير الملفات: <code>nemo -q</code>.</p>
+        <h3>التثبيت</h3>
+        <pre><code>cd hel-compress
+make &amp;&amp; make test
+sudo make install</code></pre>
+        <p>على Arch: <code>makepkg -si</code> من مجلد المشروع.</p>
+        <h3>الاستخدام</h3>
+        <pre><code>hel-compress ضغط صور/ تقرير.pdf -o نسخة.hc
+hel-compress compress -a xz -l 9 --chunk-size 32M مشروع/ -o مشروع.hc
+hel-compress compress -e أسرار/ -o أسرار.hc        # بيسأل عن كلمة المرور
+hel-compress فك نسخة.hc -C /tmp/استرجاع
+hel-compress عرض نسخة.hc
+hel-compress اختبار نسخة.hc                        # يتحقق من كل المجاميع الاختبارية
+hel-compress extract ملف.zip                       # بيفتح zip وtar و7z وrar كمان</code></pre>
+        <p>كلمة المرور <strong>مش</strong> بتتمرر في سطر الأوامر (بتظهر في <code>ps</code>)؛ استخدم الإدخال التفاعلي أو <code>--password-file</code> أو <code>--password-stdin</code>. للرسائل بالعربي: <code>--lang ar</code> (أو تلقائيًا لو لغة النظام عربي).</p>
+        <h3>حدود معروفة</h3>
+        <ul><li>سياق الضغط محدود بحجم الكتلة (4 ميجا افتراضيًا)؛ ولأفضل نسبة ضغط على المجلدات الكبيرة استخدم <code>--chunk-size 32M</code>.</li></ul>
+        <p>وقد يطلع <code>tar | xz</code> أو 7z solid أصغر بنسبة قليلة.</p>
+        <ul><li>مفيش وصول عشوائي: عرض الأرشيف أو استخراج ملف واحد معناه فك الضغط حتى الوصول له.</li><li>مفيش تحديث/إضافة لأرشيف موجود، ولا recovery records، ولا أرشيفات متعددة الأجزاء.</li><li>الروابط الصلبة بتتخزن كملفات مستقلة، والمالك وACL وxattr مش بتتخزن.</li></ul>
+        </div>
+        <h3>Icons in file managers / الأيقونات</h3>
+        <p>Icon themes that ship <code>package-x-generic</code> (Adwaita, Mint-Y, Papirus...) win over the hicolor icon, so the package also installs <code>hel-compress-icons</code> plus a pacman hook: it adds a <code>hel-compress</code> icon next to the MIME icons of every installed theme (no theme file is modified; <code>hel-compress-icons --restore</code> removes them). Checked in Nemo 6 with Adwaita: zip, 7z, tar.gz, tar.zst, hc and hce all show the Helwan Compress icon. Run <code>sudo hel-compress-icons</code> after installing a new icon theme if the hook did not.</p>
+
+        <a href="../helwan-tools.html">Back</a>
+    </main>
+</body>
+</html>

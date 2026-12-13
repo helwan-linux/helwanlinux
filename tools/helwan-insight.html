@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Helwan Insight 2.0</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <main class="container">
+        <h1>Helwan Insight 2.0</h1>
+
+        <section>
+            <h2>Overview</h2>
+            <p>Helwan Insight is a data analysis application for students. Load a file, find problems, clean data, create charts, and perform statistical tests. It supports English and Arabic with right-to-left layout.</p>
+        </section>
+
+        <section>
+            <h2>Launching the Application</h2>
+            <pre><code>hel-insight                 # Open the app (or drop a file on the window)
+hel-insight data.csv        # Open a file directly</code></pre>
+        </section>
+
+        <section>
+            <h2>Features</h2>
+            <ul>
+                <li><strong>Open anything:</strong> CSV / TSV with automatic encoding and delimiter detection, including Arabic cp1256; Excel with sheet selection; JSON; drag and drop; and recent files.</li>
+                <li><strong>Quality check:</strong> A quality score and findings for missing values, duplicates, outliers, incorrect types, stray spaces, and more, with one-click fixes and Auto-clean.</li>
+                <li><strong>13 cleaning tools:</strong> Fill or drop missing values, remove duplicates, change types, rename or delete columns, handle outliers (IQR / Z-score), scaling, encoding, row filtering, sorting, text cleanup, and computed columns. Includes undo, redo, and history.</li>
+                <li><strong>11 charts:</strong> Histogram with KDE, box, violin, bar (counts or aggregates), pie, scatter with trend line and colour groups, line, correlation heatmap, pair plot, Q-Q plot, and missing-values chart. Save as PNG / SVG / PDF or copy.</li>
+                <li><strong>Statistics with plain-language results:</strong> Descriptive statistics, correlation matrix, t-tests (Welch / paired), ANOVA, Mann-Whitney, Kruskal-Wallis, chi-square, correlation tests, normality tests with effect sizes, multiple regression with prediction, and group summaries.</li>
+                <li><strong>Export:</strong> Self-contained HTML reports with charts, cleaned data in CSV / Excel / JSON, a Python script that reproduces every cleaning step, and column profile CSV.</li>
+            </ul>
+        </section>
+
+        <section>
+            <h2>What Was Fixed vs 1.0</h2>
+            <table>
+                <thead>
+                    <tr><th>Problem in 1.0</th><th>Fix in 2.0</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td>Language switching did not work because the translator type check always failed, and .mo files were required.</td><td>Built-in dictionaries, instant language switching, and every string available in both languages (tested).</td></tr>
+                    <tr><td>Filling missing values used chained inplace calls and silently did nothing on modern pandas.</td><td>Rewritten for pandas 2 / 3 and covered by tests.</td></tr>
+                    <tr><td>Dialogs and crashes caused by using self.parent as a widget, converting NaN to int, and dummy fallbacks.</td><td>Operations are validated, errors are reported in a dialog, and the application does not crash.</td></tr>
+                    <tr><td>Excel files failed on a clean installation because openpyxl was missing.</td><td>Dependency declared with a clear error message.</td></tr>
+                    <tr><td>The table was populated cell by cell and was slow.</td><td>Virtual table model that handles very large files and highlights missing cells.</td></tr>
+                    <tr><td>Charts were fixed single-column plots and required seaborn.</td><td>Chart builder with X / Y / group selection and no seaborn dependency.</td></tr>
+                </tbody>
+            </table>
+        </section>
+
+        <section>
+            <h2>Project Layout</h2>
+            <ul>
+                <li><strong>src/core:</strong> Data engine, analysis, charts, and reports (no Qt).</li>
+                <li><strong>src/ui:</strong> PyQt5 interface.</li>
+                <li><strong>src/utils:</strong> Translations.</li>
+                <li><strong>tests/:</strong> Automated tests.</li>
+            </ul>
+            <p>Run tests with:</p>
+            <pre><code>python3 tests/test_core.py
+python3 tests/test_ui_smoke.py</code></pre>
+        </section>
+
+        <section>
+            <h2>Optional Arabic Chart Support</h2>
+            <p>For Arabic text inside charts, install:</p>
+            <pre><code>python-arabic-reshaper python-bidi</code></pre>
+        </section>
+
+        <a href="../helwan-tools.html">Back</a>
+    </main>
+</body>
+</html>
